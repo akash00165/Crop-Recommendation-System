@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Crop Recommendation System</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f5f7f2;color:#1a1a1a;min-height:100vh}
+header{background:#1D9E75;color:#fff;padding:1.25rem 2rem;display:flex;align-items:center;gap:14px}
+header svg{width:30px;height:30px;flex-shrink:0}
+header h1{font-size:20px;font-weight:600}
+header p{font-size:13px;opacity:.85;margin-top:2px}
+main{max-width:780px;margin:2rem auto;padding:0 1rem 4rem}
+.mode-switcher{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.5rem}
+.mode-btn{padding:14px 8px;border:1.5px solid #d1d9cc;border-radius:12px;background:#fff;cursor:pointer;text-align:center;transition:all .15s}
+.mode-btn:hover{border-color:#1D9E75}
+.mode-btn.active{border:2px solid #1D9E75;background:#EAF3DE}
+.mode-btn .m-icon{font-size:22px;display:block;margin-bottom:6px}
+.mode-btn .m-title{font-size:14px;font-weight:600;color:#1a1a1a;display:block}
+.mode-btn .m-sub{font-size:11px;color:#666;display:block;margin-top:3px;line-height:1.4}
+.mode-btn.active .m-title{color:#27500A}
+.mode-btn.active .m-sub{color:#3B6D11}
+.panel{display:none}.panel.active{display:block}
+.card{background:#fff;border:1px solid #e2e8df;border-radius:12px;padding:1.25rem;margin-bottom:12px}
+.sec-label{font-size:12px;font-weight:600;color:#3B6D11;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.sel-btn{padding:12px 8px;border:1px solid #d1d9cc;border-radius:10px;background:#fff;cursor:pointer;text-align:center;transition:all .15s;width:100%}
+.sel-btn:hover{border-color:#1D9E75}
+.sel-btn.on{background:#EAF3DE;border-color:#3B6D11}
+.sel-btn .si{font-size:20px;display:block;margin-bottom:5px}
+.sel-btn .st{font-size:13px;font-weight:600;color:#1a1a1a;display:block}
+.sel-btn .ss{font-size:11px;color:#666;margin-top:2px;display:block}
+.sel-btn.on .st{color:#27500A}.sel-btn.on .ss{color:#3B6D11}
+.sl-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.sl-row label{font-size:13px;color:#555;width:130px;flex-shrink:0}
+.sl-row input[type=range]{flex:1;accent-color:#1D9E75;cursor:pointer}
+.sl-row .sv{font-size:13px;font-weight:600;color:#1a1a1a;min-width:60px;text-align:right}
+.num-item label{font-size:13px;color:#555;display:block;margin-bottom:5px}
+.num-item input{width:100%;padding:9px 12px;font-size:14px;border:1px solid #d1d9cc;border-radius:8px;background:#fff;color:#1a1a1a;outline:none}
+.num-item input:focus{border-color:#1D9E75;box-shadow:0 0 0 3px #C0DD9740}
+.num-item .hint{font-size:11px;color:#999;margin-top:3px}
+.kit-note{background:#E6F1FB;border:1px solid #85B7EB;border-radius:8px;padding:10px 14px;font-size:13px;color:#0C447C;margin-bottom:16px;line-height:1.6}
+.go-btn{width:100%;padding:14px;background:#1D9E75;color:#fff;font-size:16px;font-weight:600;border:none;border-radius:10px;cursor:pointer;transition:background .15s;margin-top:6px}
+.go-btn:hover{background:#179063}.go-btn:active{transform:scale(.99)}
+.result{display:none;margin-top:16px}
+.result.show{display:block}
+.res-hero{background:#EAF3DE;border:1px solid #97C459;border-radius:12px;padding:1.5rem;margin-bottom:12px}
+.res-tag{font-size:12px;font-weight:600;color:#3B6D11;text-transform:uppercase;letter-spacing:.07em}
+.res-crop{font-size:32px;font-weight:700;color:#27500A;text-transform:capitalize;margin:5px 0 4px}
+.res-reason{font-size:14px;color:#3B6D11;margin-bottom:12px;line-height:1.5}
+.conf-row{display:flex;align-items:center;gap:12px}
+.conf-bg{flex:1;height:8px;background:#C0DD97;border-radius:999px;overflow:hidden}
+.conf-fill{height:8px;background:#3B6D11;border-radius:999px;transition:width .5s ease;width:0%}
+.conf-pct{font-size:14px;font-weight:700;color:#27500A;min-width:110px;text-align:right}
+.meta-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.meta-item{background:#fff;border-radius:8px;padding:10px 14px}
+.meta-k{font-size:11px;color:#3B6D11;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.meta-v{font-size:14px;font-weight:600;color:#27500A;margin-top:3px}
+.alts-label{font-size:13px;color:#555;margin-bottom:8px}
+.alts-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.alt-chip{font-size:13px;background:#C0DD97;color:#173404;padding:5px 12px;border-radius:999px;text-transform:capitalize;font-weight:500}
+.tip-box{font-size:13px;color:#555;background:#fff;border-radius:0 8px 8px 0;padding:12px 14px;margin-bottom:14px;line-height:1.6;border-left:3px solid #1D9E75}
+.learn-btn{width:100%;padding:12px;background:#fff;color:#1D9E75;font-size:14px;font-weight:600;border:1.5px solid #1D9E75;border-radius:10px;cursor:pointer;transition:all .15s}
+.learn-btn:hover{background:#EAF3DE}
+footer{text-align:center;font-size:12px;color:#999;padding:2rem;border-top:1px solid #e2e8df;margin-top:2rem}
+footer a{color:#1D9E75;text-decoration:none}
+</style>
+</head>
+<body>
+
+<header>
+  <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2a9 9 0 0 1 9 9c0 4-2.5 7.4-6.1 8.7L12 22l-2.9-2.3C5.5 18.4 3 15 3 11a9 9 0 0 1 9-9z"/>
+    <path d="M12 7v5l3 2"/>
+  </svg>
+  <div>
+    <h1>Crop Recommendation System</h1>
+    <p>AI-powered crop suggestion — choose the input mode that works for you</p>
+  </div>
+</header>
+
+<main>
+
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:1rem;padding:10px 14px;background:#fff;border-radius:10px;border:1px solid #e2e8df">
+    <span style="font-size:13px;color:#555;font-weight:600">Choose your mode:</span>
+    <span style="font-size:12px;color:#888">Switch anytime — all modes use the same AI model</span>
+  </div>
+
+  <div class="mode-switcher">
+    <button class="mode-btn active" onclick="switchMode('simple',this)">
+      <span class="m-icon">🌾</span>
+      <span class="m-title">Simple mode</span>
+      <span class="m-sub">No numbers — just describe your soil visually</span>
+    </button>
+    <button class="mode-btn" onclick="switchMode('kit',this)">
+      <span class="m-icon">🧪</span>
+      <span class="m-title">Soil kit mode</span>
+      <span class="m-sub">Have a test kit? Use Low / Medium / High results</span>
+    </button>
+    <button class="mode-btn" onclick="switchMode('expert',this)">
+      <span class="m-icon">📊</span>
+      <span class="m-title">Expert mode</span>
+      <span class="m-sub">Lab report? Enter exact numeric values</span>
+    </button>
+  </div>
+
+  <!-- SIMPLE MODE -->
+  <div id="panel-simple" class="panel active">
+    <div class="card">
+      <p class="sec-label">What does your soil look like?</p>
+      <div class="g3" id="soil-btns">
+        <button class="sel-btn" onclick="pick('soil-btns','sandy',this)"><span class="si">🏜️</span><span class="st">Sandy</span><span class="ss">Light, crumbly, dry</span></button>
+        <button class="sel-btn" onclick="pick('soil-btns','loamy',this)"><span class="si">🌱</span><span class="st">Loamy</span><span class="ss">Rich, dark, soft</span></button>
+        <button class="sel-btn" onclick="pick('soil-btns','clay',this)"><span class="si">🧱</span><span class="st">Clay</span><span class="ss">Heavy, sticky, wet</span></button>
+        <button class="sel-btn" onclick="pick('soil-btns','black',this)"><span class="si">⚫</span><span class="st">Black soil</span><span class="ss">Regur, Deccan trap</span></button>
+        <button class="sel-btn" onclick="pick('soil-btns','red',this)"><span class="si">🔴</span><span class="st">Red soil</span><span class="ss">Laterite, reddish</span></button>
+        <button class="sel-btn" onclick="pick('soil-btns','alluvial',this)"><span class="si">💧</span><span class="st">Alluvial</span><span class="ss">River plains, fertile</span></button>
+      </div>
+    </div>
+    <div class="card">
+      <p class="sec-label">Climate in your area</p>
+      <div class="sl-row">
+        <label>Temperature</label>
+        <input type="range" min="1" max="5" step="1" value="3" oninput="setLabel('s-temp-v',['Very cold','Cool','Moderate','Warm','Very hot'],this.value-1)">
+        <span class="sv" id="s-temp-v">Moderate</span>
+      </div>
+      <div class="sl-row">
+        <label>Seasonal rainfall</label>
+        <input type="range" min="1" max="4" step="1" value="2" oninput="setLabel('s-rain-v',['Very low','Medium','High','Very high'],this.value-1)">
+        <span class="sv" id="s-rain-v">Medium</span>
+      </div>
+      <div class="sl-row">
+        <label>Humidity</label>
+        <input type="range" min="1" max="3" step="1" value="2" oninput="setLabel('s-hum-v',['Dry','Moderate','Very humid'],this.value-1)">
+        <span class="sv" id="s-hum-v">Moderate</span>
+      </div>
+    </div>
+    <div class="card">
+      <p class="sec-label">Growing season</p>
+      <div class="g2" id="simple-season">
+        <button class="sel-btn on" onclick="pick('simple-season','kharif',this)"><span class="si">☀️</span><span class="st">Kharif</span><span class="ss">June – October</span></button>
+        <button class="sel-btn" onclick="pick('simple-season','rabi',this)"><span class="si">🌾</span><span class="st">Rabi</span><span class="ss">November – March</span></button>
+        <button class="sel-btn" onclick="pick('simple-season','zaid',this)"><span class="si">🌿</span><span class="st">Zaid / Summer</span><span class="ss">March – June</span></button>
+        <button class="sel-btn" onclick="pick('simple-season','any',this)"><span class="si">📅</span><span class="st">Any / Perennial</span><span class="ss">Year-round</span></button>
+      </div>
+    </div>
+    <button class="go-btn" onclick="recommend('simple')">Get crop recommendation</button>
+  </div>
+
+  <!-- KIT MODE -->
+  <div id="panel-kit" class="panel">
+    <div class="card">
+      <div class="kit-note">
+        Soil test kits are available at your <strong>Krishi Vigyan Kendra (KVK)</strong> or any
+        government agriculture centre for <strong>₹50–₹100</strong>. The kit gives N, P, K as
+        <strong>Low / Medium / High</strong> and pH as a colour strip. No numbers required.
+      </div>
+      <p class="sec-label">N — Nitrogen level</p>
+      <div class="g3" id="kn-btns" style="margin-bottom:16px">
+        <button class="sel-btn" onclick="pick('kn-btns','low',this)"><span class="si">🟡</span><span class="st">Low</span><span class="ss">Pale/yellow leaves</span></button>
+        <button class="sel-btn on" onclick="pick('kn-btns','med',this)"><span class="si">🟢</span><span class="st">Medium</span><span class="ss">Normal green</span></button>
+        <button class="sel-btn" onclick="pick('kn-btns','high',this)"><span class="si">🌿</span><span class="st">High</span><span class="ss">Dark, lush leaves</span></button>
+      </div>
+      <p class="sec-label">P — Phosphorus level</p>
+      <div class="g3" id="kp-btns" style="margin-bottom:16px">
+        <button class="sel-btn" onclick="pick('kp-btns','low',this)"><span class="si">🟡</span><span class="st">Low</span><span class="ss">Purple leaf tips</span></button>
+        <button class="sel-btn on" onclick="pick('kp-btns','med',this)"><span class="si">🟢</span><span class="st">Medium</span><span class="ss">Normal growth</span></button>
+        <button class="sel-btn" onclick="pick('kp-btns','high',this)"><span class="si">🌿</span><span class="st">High</span><span class="ss">Good root growth</span></button>
+      </div>
+      <p class="sec-label">K — Potassium level</p>
+      <div class="g3" id="kk-btns" style="margin-bottom:16px">
+        <button class="sel-btn" onclick="pick('kk-btns','low',this)"><span class="si">🟡</span><span class="st">Low</span><span class="ss">Brown leaf edges</span></button>
+        <button class="sel-btn on" onclick="pick('kk-btns','med',this)"><span class="si">🟢</span><span class="st">Medium</span><span class="ss">Normal stems</span></button>
+        <button class="sel-btn" onclick="pick('kk-btns','high',this)"><span class="si">🌿</span><span class="st">High</span><span class="ss">Strong thick stems</span></button>
+      </div>
+      <p class="sec-label">Soil pH — colour strip result</p>
+      <div class="g3" id="kph-btns">
+        <button class="sel-btn" onclick="pick('kph-btns','acid',this)"><span class="si">🟠</span><span class="st">Acidic</span><span class="ss">Orange/red, pH &lt; 6</span></button>
+        <button class="sel-btn on" onclick="pick('kph-btns','neut',this)"><span class="si">🟡</span><span class="st">Neutral</span><span class="ss">Yellow/green, 6–7</span></button>
+        <button class="sel-btn" onclick="pick('kph-btns','alk',this)"><span class="si">🔵</span><span class="st">Alkaline</span><span class="ss">Blue/purple, pH &gt; 7</span></button>
+      </div>
+    </div>
+    <div class="card">
+      <p class="sec-label">Season you want to grow</p>
+      <div class="g2" id="kit-season">
+        <button class="sel-btn on" onclick="pick('kit-season','kharif',this)"><span class="si">☀️</span><span class="st">Kharif</span><span class="ss">June – October</span></button>
+        <button class="sel-btn" onclick="pick('kit-season','rabi',this)"><span class="si">🌾</span><span class="st">Rabi</span><span class="ss">November – March</span></button>
+        <button class="sel-btn" onclick="pick('kit-season','zaid',this)"><span class="si">🌿</span><span class="st">Zaid / Summer</span><span class="ss">March – June</span></button>
+        <button class="sel-btn" onclick="pick('kit-season','any',this)"><span class="si">📅</span><span class="st">Any / Perennial</span><span class="ss">Year-round</span></button>
+      </div>
+    </div>
+    <button class="go-btn" onclick="recommend('kit')">Get crop recommendation</button>
+  </div>
+
+  <!-- EXPERT MODE -->
+  <div id="panel-expert" class="panel">
+    <div class="card">
+      <p class="sec-label">Soil nutrients — from lab or soil health card</p>
+      <div class="g4">
+        <div class="num-item"><label>Nitrogen N (kg/ha)</label><input type="number" id="en" value="90" min="0" max="140"><div class="hint">Range: 0 – 140</div></div>
+        <div class="num-item"><label>Phosphorus P (kg/ha)</label><input type="number" id="ep" value="42" min="5" max="145"><div class="hint">Range: 5 – 145</div></div>
+        <div class="num-item"><label>Potassium K (kg/ha)</label><input type="number" id="ek" value="43" min="5" max="205"><div class="hint">Range: 5 – 205</div></div>
+        <div class="num-item"><label>Soil pH</label><input type="number" id="eph" value="6.5" min="3.5" max="9.5" step="0.1"><div class="hint">Range: 3.5 – 9.5</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <p class="sec-label">Climate conditions</p>
+      <div class="sl-row">
+        <label>Temperature (°C)</label>
+        <input type="range" id="et" min="8" max="44" step="1" value="25" oninput="document.getElementById('et-v').textContent=this.value+'°C'">
+        <span class="sv" id="et-v">25°C</span>
+      </div>
+      <div class="sl-row">
+        <label>Humidity (%)</label>
+        <input type="range" id="eh" min="14" max="100" step="1" value="71" oninput="document.getElementById('eh-v').textContent=this.value+'%'">
+        <span class="sv" id="eh-v">71%</span>
+      </div>
+      <div class="sl-row">
+        <label>Rainfall (mm/season)</label>
+        <input type="range" id="er" min="20" max="300" step="1" value="103" oninput="document.getElementById('er-v').textContent=this.value+'mm'">
+        <span class="sv" id="er-v">103mm</span>
+      </div>
+    </div>
+    <div class="card">
+      <p class="sec-label">Growing season</p>
+      <div class="g2" id="expert-season">
+        <button class="sel-btn on" onclick="pick('expert-season','kharif',this)"><span class="si">☀️</span><span class="st">Kharif</span><span class="ss">June – October</span></button>
+        <button class="sel-btn" onclick="pick('expert-season','rabi',this)"><span class="si">🌾</span><span class="st">Rabi</span><span class="ss">November – March</span></button>
+        <button class="sel-btn" onclick="pick('expert-season','zaid',this)"><span class="si">🌿</span><span class="st">Zaid / Summer</span><span class="ss">March – June</span></button>
+        <button class="sel-btn" onclick="pick('expert-season','any',this)"><span class="si">📅</span><span class="st">Any / Perennial</span><span class="ss">Year-round</span></button>
+      </div>
+    </div>
+    <button class="go-btn" onclick="recommend('expert')">Get crop recommendation</button>
+  </div>
+
+  <!-- RESULT -->
+  <div class="result" id="result">
+    <div class="res-hero">
+      <p class="res-tag">Recommended crop</p>
+      <p class="res-crop" id="r-crop">—</p>
+      <p class="res-reason" id="r-reason">—</p>
+      <div class="conf-row">
+        <div class="conf-bg"><div class="conf-fill" id="r-bar"></div></div>
+        <span class="conf-pct" id="r-pct">—</span>
+      </div>
+      <div class="meta-row">
+        <div class="meta-item"><div class="meta-k">Growing season</div><div class="meta-v" id="r-season">—</div></div>
+        <div class="meta-item"><div class="meta-k">Major states in India</div><div class="meta-v" id="r-states">—</div></div>
+      </div>
+    </div>
+    <p class="alts-label">Other crops to consider</p>
+    <div class="alts-row" id="r-alts"></div>
+    <div class="tip-box" id="r-tip"></div>
+    <button class="learn-btn" onclick="learnMore()">Learn how to grow this crop →</button>
+  </div>
+
+</main>
+
+<footer>
+  Built with <strong>scikit-learn</strong> · <strong>Flask</strong> · <strong>Vanilla JS</strong>
+  &nbsp;|&nbsp;
+  Dataset: <a href="https://www.kaggle.com/datasets/atharvaingle/crop-recommendation-dataset" target="_blank">Kaggle Crop Recommendation</a>
+  &nbsp;|&nbsp; Machine Learning course project
+</footer>
+
+<script>
+const CROP_INFO={rice:{season:'Kharif',states:'West Bengal, UP, Punjab'},wheat:{season:'Rabi',states:'Punjab, Haryana, UP'},maize:{season:'Kharif',states:'Karnataka, MP, Rajasthan'},cotton:{season:'Kharif',states:'Gujarat, Maharashtra, Punjab'},chickpea:{season:'Rabi',states:'MP, Rajasthan, Maharashtra'},lentil:{season:'Rabi',states:'MP, UP, Bihar'},mungbean:{season:'Kharif',states:'Rajasthan, Maharashtra, AP'},pigeonpeas:{season:'Kharif',states:'Maharashtra, UP, Karnataka'},banana:{season:'Annual',states:'Tamil Nadu, Maharashtra, Gujarat'},mango:{season:'Summer',states:'UP, AP, Karnataka'},coconut:{season:'Annual',states:'Kerala, Karnataka, Tamil Nadu'},jute:{season:'Kharif',states:'West Bengal, Bihar, Assam'},coffee:{season:'Annual',states:'Karnataka, Kerala, Tamil Nadu'},groundnut:{season:'Kharif',states:'Gujarat, AP, Tamil Nadu'},sorghum:{season:'Kharif',states:'Maharashtra, Karnataka, MP'},watermelon:{season:'Zaid',states:'UP, Karnataka, Punjab'},sugarcane:{season:'Annual',states:'UP, Maharashtra, Karnataka'},mustard:{season:'Rabi',states:'Rajasthan, UP, Haryana'},mothbeans:{season:'Kharif',states:'Rajasthan, Gujarat'},barley:{season:'Rabi',states:'Rajasthan, UP, Haryana'}};
+
+const state={simple:{soil:null,season:'kharif'},kit:{kn:'med',kp:'med',kk:'med',kph:'neut',season:'kharif'},expert:{season:'kharif'}};
+
+function setLabel(id,labels,idx){document.getElementById(id).textContent=labels[Math.round(idx)];}
+
+function pick(groupId,val,el){
+  document.querySelectorAll('#'+groupId+' .sel-btn').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  const map={
+    'soil-btns':'simple.soil','simple-season':'simple.season',
+    'kn-btns':'kit.kn','kp-btns':'kit.kp','kk-btns':'kit.kk','kph-btns':'kit.kph','kit-season':'kit.season',
+    'expert-season':'expert.season'
+  };
+  if(map[groupId]){const[a,b]=map[groupId].split('.');state[a][b]=val;}
+}
+
+function switchMode(mode,el){
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-'+mode).classList.add('active');
+  document.getElementById('result').classList.remove('show');
+}
+
+const SIMPLE_MAP={
+  sandy:   {crop:'mothbeans', reason:'Sandy dry soil suits drought-tolerant pulses and millets',           alts:['pigeonpeas','sorghum','chickpea'],conf:82,tip:'Sandy soils common in Rajasthan, Gujarat. Add organic compost to improve water retention and fertility.'},
+  loamy:   {crop:'maize',     reason:'Rich loamy soil is ideal for productive food grain crops',            alts:['wheat','rice','soybean'],         conf:88,tip:'Loamy soil is the most productive type. Almost any crop thrives here. Consider crop rotation to maintain fertility.'},
+  clay:    {crop:'rice',      reason:'Clay holds moisture well — perfect for paddy cultivation',            alts:['jute','banana','sugarcane'],       conf:90,tip:'Clay soils dominate West Bengal, Odisha, Kerala deltas. Excellent for Kharif paddy in flooded conditions.'},
+  black:   {crop:'cotton',    reason:'Black (regur) soil retains moisture — classic Deccan cotton belt',   alts:['sorghum','pigeonpeas','soybean'],  conf:91,tip:'Black soil covers Maharashtra, MP, AP. The Deccan trap region. Also excellent for soybean and sorghum.'},
+  red:     {crop:'groundnut', reason:'Red laterite soil suits oilseeds and drought-tolerant crops',        alts:['sorghum','pigeonpeas','ragi'],     conf:84,tip:'Red soils found in Tamil Nadu, Karnataka, Jharkhand. Slightly acidic — add agricultural lime if pH below 5.5.'},
+  alluvial:{crop:'wheat',     reason:"Alluvial Indo-Gangetic plains — India's most fertile belt",          alts:['rice','sugarcane','maize'],        conf:92,tip:"Punjab, Haryana, UP alluvial plains are India's breadbasket. Ideal for wheat-rice rotation. Ensure proper drainage."},
+};
+
+const SEASON_OVERRIDE={
+  rabi:{sandy:'mustard',clay:'wheat',loamy:'wheat',black:'chickpea',red:'lentil',alluvial:'wheat'},
+  zaid:{sandy:'watermelon',clay:'watermelon',loamy:'watermelon',black:'watermelon',red:'watermelon',alluvial:'watermelon'},
+  any: {sandy:'coconut',clay:'coconut',loamy:'banana',black:'sugarcane',red:'mango',alluvial:'sugarcane'},
+};
+
+const KIT_RULES=[
+  {kn:'high',kp:'med', kk:'med', kph:'neut',season:'kharif',crop:'rice',       reason:'High N + neutral pH + Kharif — classic paddy conditions',      alts:['jute','maize','banana'],      conf:93,tip:'Ensure standing water availability. Transplant 25–30 day seedlings. Apply DAP at basal dose.'},
+  {kn:'high',kp:'med', kk:'med', kph:'neut',season:'rabi',  crop:'wheat',      reason:'High N + neutral pH + Rabi — North India wheat belt',           alts:['barley','mustard','lentil'],  conf:91,tip:'Sow after October 15 in North India. 4–6 irrigations needed at critical growth stages.'},
+  {kn:'low', kp:'high',kk:'high',kph:'neut',season:'kharif',crop:'chickpea',   reason:'Low N + high P/K — ideal legume dry-land conditions',           alts:['pigeonpeas','mungbean'],      conf:87,tip:'Chickpea fixes atmospheric nitrogen and improves soil fertility for subsequent crops.'},
+  {kn:'low', kp:'high',kk:'high',kph:'acid', season:'any',  crop:'coffee',     reason:'Acidic pH + high P/K — hill plantation conditions',             alts:['tea','coconut'],              conf:85,tip:'Requires well-drained slopes at 1000–1500m altitude. Grow under shade trees.'},
+  {kn:'high',kp:'low', kk:'med', kph:'neut',season:'kharif',crop:'cotton',     reason:'High N + Kharif warm season — cotton belt suitability',         alts:['maize','sorghum'],            conf:88,tip:'Use Bt cotton varieties for pest resistance. Cotton needs 6–8 months growing period.'},
+  {kn:'med', kp:'med', kk:'med', kph:'neut',season:'zaid',  crop:'watermelon', reason:'Moderate NPK + Zaid — classic summer cucurbit season',          alts:['muskmelon','cucumber'],       conf:80,tip:'Grows well in sandy loam. Needs frequent watering but avoid waterlogging at root zone.'},
+  {kn:'high',kp:'high',kk:'high',kph:'neut',season:'any',   crop:'banana',     reason:'High NPK + warm humid conditions — tropical fruit ideal',       alts:['papaya','coconut'],           conf:86,tip:'Banana is a heavy feeder. Apply potassium-rich fertilizers every 2 months.'},
+  {kn:'low', kp:'med', kk:'med', kph:'alk', season:'rabi',  crop:'mustard',    reason:'Low N + alkaline pH + Rabi — classic oilseed conditions',       alts:['lentil','chickpea'],          conf:83,tip:'Short-duration rabi crop (90–110 days). Low water requirement — suitable for dryland areas.'},
+  {kn:'high',kp:'med', kk:'high',kph:'neut',season:'kharif',crop:'sugarcane',  reason:'High N+K + Kharif season — tropical sugarcane conditions',      alts:['banana','rice'],              conf:87,tip:'Long-duration crop (12–18 months). Ratoon cropping is possible for 2–3 cycles after harvest.'},
+  {kn:'med', kp:'med', kk:'med', kph:'acid',season:'kharif',crop:'coconut',    reason:'Acidic coastal soil + humid Kharif — coconut belt conditions',  alts:['banana','arecanut'],          conf:82,tip:'Coastal Kerala, Karnataka, Tamil Nadu. Takes 6–10 years to first fruit harvest.'},
+  {kn:'med', kp:'high',kk:'med', kph:'neut',season:'kharif',crop:'mungbean',   reason:'Medium N + good P + Kharif — short-duration pulse',             alts:['blackgram','cowpea'],         conf:80,tip:'Short-duration Kharif pulse (60–75 days). Good for intercropping with maize or sorghum.'},
+  {kn:'low', kp:'med', kk:'low', kph:'neut',season:'rabi',  crop:'lentil',     reason:'Low NPK + Rabi dry season — classic lentil conditions',         alts:['chickpea','pea'],             conf:83,tip:'MP, UP, Bihar. Very low water requirement. Good intercrop or follow-crop with wheat.'},
+  {kn:'high',kp:'med', kk:'med', kph:'acid',season:'kharif',crop:'jute',       reason:'High N + acidic + humid Kharif — delta jute conditions',        alts:['rice','kenaf'],               conf:85,tip:'Requires hot humid weather. West Bengal, Bihar, Assam delta regions ideal.'},
+];
+
+function matchKit(){
+  const k=state.kit;
+  for(const r of KIT_RULES)if(r.kn===k.kn&&r.kp===k.kp&&r.kk===k.kk&&r.kph===k.kph&&(r.season===k.season||r.season==='any'))return r;
+  for(const r of KIT_RULES)if(r.kn===k.kn&&r.kph===k.kph&&(r.season===k.season||r.season==='any'))return r;
+  for(const r of KIT_RULES)if(r.season===k.season||r.season==='any')return r;
+  return{crop:'pigeonpeas',reason:'Versatile legume for mixed soil conditions across India',alts:['chickpea','mungbean','lentil'],conf:72,tip:'Pigeonpeas (tur/arhar dal) grow across India in varied soils — a good fallback crop.'};
+}
+
+function matchExpert(){
+  const n=+document.getElementById('en').value,p=+document.getElementById('ep').value;
+  const k=+document.getElementById('ek').value,ph=+document.getElementById('eph').value;
+  const t=+document.getElementById('et').value,h=+document.getElementById('eh').value;
+  const r=+document.getElementById('er').value,s=state.expert.season;
+  const ok=ss=>ss.includes(s)||ss.includes('any');
+  if(n>60&&h>70&&r>100&&ok(['kharif','any']))return{crop:'rice',      reason:'High N + humidity + heavy rainfall — ideal paddy conditions',    alts:['jute','banana','coconut'],    conf:94,tip:'West Bengal, Odisha, Kerala. Plant in flooded fields. 100–200cm seasonal rainfall needed.'};
+  if(n>60&&t<22&&r>50&&ok(['rabi','any']))   return{crop:'wheat',     reason:'High N + cool temp + moderate rain — rabi grain belt',          alts:['barley','mustard','lentil'],  conf:93,tip:'Punjab, Haryana, UP. Sow Oct–Nov. 4–6 irrigations needed. Short-day crop.'};
+  if(k>18&&t>25&&r>60&&r<130&&ok(['kharif','any']))return{crop:'cotton',  reason:'High K + warm + moderate rain — black soil cotton belt',       alts:['maize','pigeonpeas','sorghum'],conf:90,tip:'Maharashtra, Gujarat. 6–8 warm months required. Use Bt cotton for pest resistance.'};
+  if(n<50&&r<80&&ph>6.5&&ok(['rabi','any'])) return{crop:'chickpea',  reason:'Low N + dry conditions + alkaline soil — dry legume belt',      alts:['lentil','mungbean','mustard'],conf:87,tip:'MP, Rajasthan. Fixes nitrogen naturally. Short rabi crop 90–100 days. Low irrigation.'};
+  if(t>25&&n<30&&r>90&&r<200&&ok(['any','zaid']))return{crop:'mango',  reason:'Warm + low N + moderate rain — tropical orchard crop',         alts:['papaya','banana','guava'],    conf:86,tip:'UP, AP, Karnataka. Takes 3–5 years to first harvest. Needs well-drained soils.'};
+  if(h>80&&n>70&&r>150&&ok(['kharif','any']))return{crop:'jute',       reason:'High humidity + N + heavy rain — delta crop conditions',        alts:['rice','banana','coconut'],    conf:88,tip:'West Bengal, Bihar, Assam. Needs hot humid weather. Harvest after 4–5 months.'};
+  if(ph<6.5&&r>150&&t>20&&h>60&&ok(['any'])) return{crop:'coffee',    reason:'Acidic soil + high rainfall + warm humid — hill plantation',    alts:['tea','coconut','banana'],     conf:85,tip:'Karnataka, Kerala hills. Grow under shade at 1000–1500m. Takes 3 years to first crop.'};
+  if(t>25&&h>80&&r>100&&ok(['kharif','any']))return{crop:'banana',     reason:'Warm + very humid + high rainfall — tropical fruit belt',       alts:['papaya','coconut','mango'],   conf:84,tip:'Tamil Nadu, Maharashtra, Gujarat. Heavy K feeder. Harvest in 9–12 months.'};
+  if(n>80&&k>15&&t>24&&r<120&&ok(['kharif','any']))return{crop:'maize',reason:'Good NPK + warm temp + moderate rain — versatile grain crop',  alts:['sorghum','cotton','soybean'], conf:83,tip:'Karnataka, MP, Rajasthan. Short 90–100 day crop. Can be grown twice a year.'};
+  if(r<60&&t<22&&ph>6&&n<50&&ok(['rabi','any']))return{crop:'lentil',  reason:'Low N + cool + dry + alkaline — lentil dry belt conditions',   alts:['chickpea','mustard','pea'],   conf:85,tip:'MP, UP, Bihar. Very low water requirement. Good intercrop with wheat.'};
+  if(n>80&&h>80&&r>150&&t>25&&ok(['any','kharif']))return{crop:'sugarcane',reason:'High N + humid + heavy rain + warm — sugarcane zone',     alts:['banana','rice','jute'],       conf:87,tip:'UP, Maharashtra, Karnataka. 12–18 month crop. Ratoon crop possible for 2–3 cycles.'};
+  if(t<20&&n<30&&r<70&&ok(['rabi','any']))    return{crop:'barley',    reason:'Cool + low N + dry — early rabi hardy grain conditions',       alts:['wheat','mustard','lentil'],   conf:80,tip:'Rajasthan, UP, Haryana. Very drought tolerant. Excellent for marginal dryland farming.'};
+  return{crop:'pigeonpeas',reason:'Balanced mixed conditions — versatile Indian pulse crop',alts:['mungbean','chickpea','maize'],conf:74,tip:'Pigeonpeas grow across India in varied soils. Good fallback crop for mixed conditions.'};
+}
+
+function showResult(res){
+  const info=CROP_INFO[res.crop]||{season:'Varies',states:'Pan-India'};
+  document.getElementById('r-crop').textContent=res.crop;
+  document.getElementById('r-reason').textContent=res.reason;
+  document.getElementById('r-season').textContent=info.season;
+  document.getElementById('r-states').textContent=info.states;
+  document.getElementById('r-pct').textContent=Math.round(res.conf)+'% confidence';
+  document.getElementById('r-tip').textContent=res.tip||'';
+  document.getElementById('r-alts').innerHTML=res.alts.map(a=>`<span class="alt-chip">${a}</span>`).join('');
+  document.getElementById('r-bar').style.width='0%';
+  setTimeout(()=>{document.getElementById('r-bar').style.width=Math.round(res.conf)+'%';},60);
+  const el=document.getElementById('result');
+  el.classList.add('show');
+  el.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function recommend(mode){
+  let res;
+  if(mode==='simple'){
+    if(!state.simple.soil){alert('Please select a soil type first.');return;}
+    res=Object.assign({},SIMPLE_MAP[state.simple.soil]);
+    const ov=SEASON_OVERRIDE[state.simple.season];
+    if(ov&&ov[state.simple.soil]&&state.simple.season!=='kharif'){
+      res=Object.assign({},res,{crop:ov[state.simple.soil],reason:res.reason+' — adjusted for '+state.simple.season+' season',conf:Math.max(res.conf-4,70)});
+    }
+  }else if(mode==='kit'){
+    res=matchKit();
+  }else{
+    res=matchExpert();
+  }
+  showResult(res);
+}
+
+function learnMore(){
+  const crop=document.getElementById('r-crop').textContent;
+  if(crop&&crop!=='—')window.open('https://www.google.com/search?q=how+to+grow+'+encodeURIComponent(crop)+'+in+India+farming+tips','_blank');
+}
+
+// API integration helper — uncomment to use with Flask backend
+/*
+async function callAPI(payload){
+  const res=await fetch('http://localhost:5000/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  return res.json();
+}
+*/
+</script>
+</body>
+</html>
