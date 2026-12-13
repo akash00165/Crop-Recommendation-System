@@ -167,5 +167,6 @@ The reproduced model ranked **pigeonpeas** first for this example. The API’s `
 - Evaluate predictions on regional field data and report recall for each crop.
 
 ---
+**Note: This project uses a dataset containing 1,200 samples across 12 crop classes, with additional crop recommendation datasets available on Kaggle for further training and expansion.**
 
-**Akash Angadi** · Computer Science & Engineering · Machine Learning Course Project
+**Built by Akash Angadi** 
